@@ -10,6 +10,8 @@ env:
 name: Linux release build
 
 on:
+    push: # CI TEST ONLY
+        branches: [ci-test-deb]
     workflow_dispatch:
         inputs:
           target:
