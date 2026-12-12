@@ -3,6 +3,8 @@
 name: Debian package install test
 
 on:
+    push: # only to register the workflow in the fork; the job is skipped
+        branches: [ci-test-deb]
     workflow_dispatch:
         inputs:
             run_id:
@@ -15,6 +17,7 @@ permissions:
 
 jobs:
     install:
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         strategy:
             fail-fast: false
             matrix:
