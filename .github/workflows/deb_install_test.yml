@@ -21,11 +21,9 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                include:
-                    - { RUNNER: ubuntu-24.04,     DEBARCH: amd64 }
-                    - { RUNNER: ubuntu-24.04-arm, DEBARCH: arm64 }
+                DEBARCH: [ amd64, arm64 ]
                 image: [ "debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04" ]
-        runs-on: ${{ matrix.RUNNER }}
+        runs-on: ${{ matrix.DEBARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
         steps:
             - name: Download the .deb artifact
               env:
@@ -41,10 +39,11 @@ jobs:
               run: |
                 docker run --rm -v "$PWD/pkg:/pkg:ro" "${{ matrix.image }}" bash -euxc '
                     export DEBIAN_FRONTEND=noninteractive
-                    cat /etc/os-release | grep PRETTY_NAME
+                    grep PRETTY_NAME /etc/os-release; dpkg --print-architecture
                     apt-get update -qq
-                    apt-get install -y -qq /pkg/*.deb > /tmp/install.log || { tail -40 /tmp/install.log; exit 1; }
-                    dpkg -s letos | grep -E "^(Status|Version|Architecture)"
+                    apt-get install -y /pkg/*.deb > /tmp/install.log 2>&1 || { grep -iE "depends|unmet|E:" /tmp/install.log; tail -15 /tmp/install.log; exit 1; }
+                    grep -E "^(Get|Setting up|Recommended|The following NEW)" /tmp/install.log | head -60 || true
+                    dpkg -s letos | grep -E "^(Status|Version|Architecture|Depends|Recommends)"
                     readlink /usr/bin/letos
                     test -x /opt/letos/letos
                     test -f /usr/share/applications/letos.desktop
