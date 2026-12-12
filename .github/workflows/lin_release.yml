@@ -99,7 +99,7 @@ jobs:
                 } >> $GITHUB_OUTPUT
 
     build:
-        if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'pawelsalawa/letos' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }} # CI TEST ONLY
         needs: generate
         strategy:
             matrix:
